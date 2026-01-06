@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Task List</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        body {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .page-title {
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .table thead {
+            background-color: #212529;
+            color: #fff;
+        }
+
+        .table tbody tr:hover {
+            background-color: #f1f3f5;
+        }
+
+        .badge-priority {
+            font-size: 0.85rem;
+            padding: 6px 10px;
+        }
+
+        .action-btns form {
+            display: inline;
+        }
+
+        /* Enhanced Alert Styling */
+        .alert-message {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            min-width: 350px;
+            z-index: 9999;
+            animation: slideIn 0.3s ease-out;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            border: none;
+            border-radius: 10px;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .alert-success {
+            background: linear-gradient(135deg, #198754, #157347);
+            color: white;
+        }
+
+        .alert-success .btn-close {
+            filter: brightness(0) invert(1);
+        }
+
+        .alert-error {
+            background: linear-gradient(135deg, #dc3545, #c82333);
+            color: white;
+        }
+
+        .alert-error .btn-close {
+            filter: brightness(0) invert(1);
+        }
+
+        .alert-warning {
+            background: linear-gradient(135deg, #ffc107, #ffb300);
+            color: #333;
+        }
+
+        .alert-warning .btn-close {
+            filter: brightness(0) invert(1);
+        }
+
+        .alert-message strong {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 5px;
+        }
+
+        .alert-message i {
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+    {% load ordinals %}
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-message alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                <strong>
+                    {% if message.tags == 'success' %}
+                        <i class="bi bi-check-circle-fill"></i> Success
+                    {% elif message.tags == 'error' %}
+                        <i class="bi bi-exclamation-circle-fill"></i> Error
+                    {% else %}
+                        <i class="bi bi-info-circle-fill"></i> Notice
+                    {% endif %}
+                </strong>
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+<div class="container py-5">
+
+    <!-- Title -->
+    <h2 class="text-center page-title mb-4">
+        📝 To-Do Task Manager
+    </h2>
+
+    <!-- Search + Add -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body d-flex flex-wrap justify-content-between gap-3">
+            <form method="GET" class="flex-grow-1">
+                <input 
+                    type="text" 
+                    name="search" 
+                    value="{{ query|default:'' }}" 
+                    class="form-control"
+                    placeholder="🔍 Search tasks..."
+                >
+            </form>
+
+            <a href="{% url 'add_task' %}" class="btn btn-primary px-4">
+                <i class="bi bi-plus-circle"></i> Add Task
+            </a>
+        </div>
+    </div>
+
+    <!-- Task Table -->
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <table class="table table-hover table-bordered mb-0 align-middle text-center">
+                <thead>
+                    <tr>
+                        <th>Task</th>
+                        <th>Priority</th>
+                        <th>Due Date</th>
+                        <th>Actions</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if tasks %}
+                        {% for task in tasks %}
+                        <tr>
+                            <td class="fw-semibold">{{ task.title }}</td>
+
+                            <td>
+                                <span class="badge bg-info badge-priority">
+                                    {{ task.priority }}
+                                </span>
+                            </td>
+
+                            <td>{{ task.due_date|date:"M d, Y h:i A" }}</td>
+
+                            <td class="action-btns">
+                                <a href="{% url 'update_task' task.id %}" 
+                                   class="btn btn-warning btn-sm me-1">
+                                    <i class="bi bi-pencil-square"></i>
+                                </a>
+
+                                <a href="{% url 'delete_task' task.id %}" class="btn btn-danger btn-sm">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+
+                            </td>
+
+                            <td>
+                                {% if task.completed %}
+                                    <span class="text-success fw-bold">
+                                        <i class="bi bi-check-circle-fill"></i> Done
+                                    </span>
+                                {% else %}
+                                    <span class="text-secondary">
+                                        <i class="bi bi-clock"></i> Pending
+                                    </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="5" class="text-muted py-4">
+                            No tasks found
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Next Tasks (priority queue) -->
+    <div class="card shadow-sm mt-4">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">Next Tasks — Ordered by Due Date & Priority</h5>
+            <small class="text-muted">Pending tasks only (earliest due first, then High→Medium→Low)</small>
+        </div>
+        <div class="card-body">
+            {% if priority_queue %}
+            <ul class="list-group">
+                {% for ptask in priority_queue %}
+                <li class="list-group-item d-flex justify-content-between align-items-start">
+                    <div class="d-flex align-items-center">
+                        <span class="badge bg-primary me-3">{{ forloop.counter|ordinal }}</span>
+                        <div class="ms-2">
+                            <div class="fw-bold">{{ ptask.title }}</div>
+                            <div class="text-muted small">Due: {{ ptask.due_date|date:"M d, Y h:i A" }}</div>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-secondary d-block mb-1">{{ ptask.priority }}</span>
+                        <a href="{% url 'update_task' ptask.id %}" class="btn btn-sm btn-outline-primary">Edit</a>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+                <p class="text-muted mb-0">No pending tasks to show.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    {% if tasks.has_other_pages %}
+    <nav class="mt-4" aria-label="Page navigation">
+        <ul class="pagination justify-content-center">
+            {% if tasks.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page=1&search={{ query }}">First</a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?page={{ tasks.previous_page_number }}&search={{ query }}">Previous</a>
+            </li>
+            {% endif %}
+
+            <li class="page-item active">
+                <span class="page-link">{{ tasks.number }} of {{ tasks.paginator.num_pages }}</span>
+            </li>
+
+            {% if tasks.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ tasks.next_page_number }}&search={{ query }}">Next</a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?page={{ tasks.paginator.num_pages }}&search={{ query }}">Last</a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+
+</div>
+
+<!-- Auto-dismiss alerts after 7 seconds -->
+<!-- Bootstrap JS (required for alert dismiss) -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Auto-dismiss alerts after 7 seconds -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const alerts = document.querySelectorAll('.alert-message');
+        alerts.forEach(alert => {
+            // Use Bootstrap's Alert only if available
+            setTimeout(function() {
+                if (window.bootstrap && bootstrap.Alert) {
+                    const bsAlert = new bootstrap.Alert(alert);
+                    bsAlert.close();
+                } else {
+                    // fallback: remove element
+                    alert.classList.remove('show');
+                    alert.remove();
+                }
+            }, 7000); // 7 seconds (between 5-10)
+        });
+    });
+</script>
+
+</body>
+</html>
+

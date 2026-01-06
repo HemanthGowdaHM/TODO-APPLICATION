@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Task</title>
+    <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}">
+</head>
+<body>
+    <div class="container mt-5">
+        <h1>Add New Task</h1>
+        <form method="POST" novalidate>
+            {% csrf_token %}
+            <div class="mb-3">
+                <label for="title" class="form-label">Task Title</label>
+                {{ form.title }}
+                {% if form.title.errors %}
+                    <div class="text-danger">{{ form.title.errors }}</div>
+                {% endif %}
+            </div>
+            <div class="mb-3">
+                <label for="priority" class="form-label">Priority</label>
+                {{ form.priority }}
+                {% if form.priority.errors %}
+                    <div class="text-danger">{{ form.priority.errors }}</div>
+                {% endif %}
+            </div>
+            <div class="form-check mb-4">
+                {{ form.completed }}
+                <label class="form-check-label ms-2" for="completed">
+                    Mark as Completed
+                </label>
+            </div>
+            <button type="submit" class="btn btn-primary">Add Task</button>
+            <a href="{% url 'task_list' %}" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+    <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+</body>
+</html>
